@@ -131,6 +131,8 @@ QPushButton {
     border-radius: 12px;
     font-weight: bold;
     height: 26px;
+    padding-left: 6px;
+    padding-right: 6px;
 }
 
 QPushButton:hover {
@@ -528,6 +530,10 @@ QToolTip {
     showWelcomeCheckBox->setCheckState(Qt::Checked);
   }
 
+  skinColor = new ColorPicker("Boris skin color:", settings.skinColor, this);
+  topColor = new ColorPicker("Boris hat and jacket color:", settings.topColor, this);
+  bottomColor = new ColorPicker("Boris pants color:", settings.bottomColor, this);
+
   QVBoxLayout *generalLayout = new QVBoxLayout();
   generalLayout->addWidget(sizeLabel);
   generalLayout->addWidget(sizeSlider);
@@ -567,9 +573,19 @@ QToolTip {
   QWidget *advancedWidget = new QWidget;
   advancedWidget->setLayout(advancedLayout);
 
+  QVBoxLayout *colorsLayout = new QVBoxLayout();
+  colorsLayout->addWidget(skinColor);
+  colorsLayout->addWidget(topColor);
+  colorsLayout->addWidget(bottomColor);
+  colorsLayout->addStretch(1);
+
+  QWidget *colorsWidget = new QWidget;
+  colorsWidget->setLayout(colorsLayout);
+  
   QTabWidget *configTabs = new QTabWidget;
   configTabs->addTab(generalWidget, "General");
   configTabs->addTab(advancedWidget, "Advanced");
+  configTabs->addTab(colorsWidget, "Colors");
 
   QHBoxLayout *horizLayout = new QHBoxLayout;
   horizLayout->addWidget(configTabs);
@@ -613,6 +629,10 @@ void About::saveAll()
   settings.sizeFactor = settings.size / 32.0;
 
   settings.clones = clonesSlider->value();
+
+  settings.skinColor = skinColor->getColor();
+  settings.topColor = topColor->getColor();
+  settings.bottomColor = bottomColor->getColor();
 
   settings.itemSpawnInterval = itemSpawnIntervalSlider->value();
 
@@ -663,6 +683,9 @@ void About::saveAll()
 
   iniSettings->setValue("show_welcome", settings.showWelcome);
   iniSettings->setValue("clones", settings.clones);
+  iniSettings->setValue("skin_color", settings.skinColor);
+  iniSettings->setValue("top_color", settings.topColor);
+  iniSettings->setValue("bottom_color", settings.bottomColor);
   iniSettings->setValue("size", settings.size);
   iniSettings->setValue("items", settings.items);
   iniSettings->setValue("item_timeout", settings.itemTimeout);

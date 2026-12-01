@@ -19,6 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #pragma once
 
 #include "stepslider.h"
+#include "colorpicker.h"
 
 #include <QDialog>
 
@@ -63,4 +64,7 @@ private:
   QCheckBox *showWelcomeCheckBox = nullptr;
   StepSlider *independenceSlider = nullptr;
   StepSlider *volumeSlider = nullptr;
+  ColorPicker *skinColor = nullptr;
+  ColorPicker *topColor = nullptr;
+  ColorPicker *bottomColor = nullptr;
 };

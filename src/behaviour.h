@@ -67,6 +67,7 @@ public:
   Frame(const Frame &frame);
   void operator=(const Frame &frame);
   Frame();
+  QImage image;
   QPixmap sprite;
   int time = 0;
   int dx = 0;

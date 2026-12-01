@@ -48,13 +48,13 @@ class StepSlider : public QWidget
 {
   Q_OBJECT
 
-signals:
-  void valueChanged(int value);
-
 public:
   explicit StepSlider(const QList<int> &allowedValues, QWidget *parent = nullptr, const int &step = 1);
   void setValue(const int &value);
   int value();
+
+signals:
+  void valueChanged(int value);
 
 private:
   InternalSlider *slider = nullptr;

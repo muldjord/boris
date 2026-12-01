@@ -30,19 +30,29 @@ define drawe1:if mood = 1 draw sprite faces 0 12 9 else if mood = 2 draw sprite 
 
 define drawe2:if mood = 1 draw sprite faces 0 12 8 else if mood = 2 draw sprite faces 1 12 8 else if mood = 3 draw sprite faces 2 12 8 else draw sprite faces 3 12 8
 
+define drawe2b:if mood = 1 draw sprite faces 20 12 8 else if mood = 2 draw sprite faces 21 12 8 else if mood = 3 draw sprite faces 22 12 8 else draw sprite faces 23 12 8
+
 define drawse1:if mood = 1 draw sprite faces 4 12 9 else if mood = 2 draw sprite faces 5 12 9 else if mood = 3 draw sprite faces 6 12 9 else draw sprite faces 7 12 9
+
+define drawse1b:if mood = 1 draw sprite faces 24 12 9 else if mood = 2 draw sprite faces 25 12 9 else if mood = 3 draw sprite faces 26 12 9 else draw sprite faces 27 12 9
 
 define drawse2:if mood = 1 draw sprite faces 4 12 8 else if mood = 2 draw sprite faces 5 12 8 else if mood = 3 draw sprite faces 6 12 8 else draw sprite faces 7 12 8
 
 define draws1:if mood = 1 draw sprite faces 8 10 8 else if mood = 2 draw sprite faces 9 10 8 else if mood = 3 draw sprite faces 10 10 8 else draw sprite faces 11 10 8
 
+define draws1b:if mood = 1 draw sprite faces 28 10 8 else if mood = 2 draw sprite faces 29 10 8 else if mood = 3 draw sprite faces 30 10 8 else draw sprite faces 31 10 8
+
 define draws2:if mood = 1 draw sprite faces 8 10 7 else if mood = 2 draw sprite faces 9 10 7 else if mood = 3 draw sprite faces 10 10 7 else draw sprite faces 11 10 7
 
 define drawsw1:if mood = 1 draw sprite faces 12 9 9 else if mood = 2 draw sprite faces 13 9 9 else if mood = 3 draw sprite faces 14 9 9 else draw sprite faces 15 9 9
 
+define drawsw1b:if mood = 1 draw sprite faces 32 9 9 else if mood = 2 draw sprite faces 33 9 9 else if mood = 3 draw sprite faces 34 9 9 else draw sprite faces 35 9 9
+
 define drawsw2:if mood = 1 draw sprite faces 12 9 8 else if mood = 2 draw sprite faces 13 9 8 else if mood = 3 draw sprite faces 14 9 8 else draw sprite faces 15 9 8
 
 define draww1:if mood = 1 draw sprite faces 16 9 9 else if mood = 2 draw sprite faces 17 9 9 else if mood = 3 draw sprite faces 18 9 9 else draw sprite faces 19 9 9
+
+define draww1b:if mood = 1 draw sprite faces 36 9 9 else if mood = 2 draw sprite faces 37 9 9 else if mood = 3 draw sprite faces 38 9 9 else draw sprite faces 39 9 9
 
 define draww2:if mood = 1 draw sprite faces 16 9 8 else if mood = 2 draw sprite faces 17 9 8 else if mood = 3 draw sprite faces 18 9 8 else draw sprite faces 19 9 8
 
@@ -81,7 +91,7 @@ if kdir != -1 call userdir else { if @2 = 1 goto east else goto north }
 0;75;1;0;;label east,call drawe1
 1;75;1;0;;call drawe2,call progress
 2;75;1;0;;call drawe2,if @4 = 1 stat energy -= 1
-3;75;1;0;;call drawe2,if @3 = 1 { draw #c3795d line 17 9 19 9,draw #c3795d line 21 9 22 9 }
+3;75;1;0;;if @3 = 1 call drawe2b else call drawe2
 4;75;1;0;;call drawe1
 5;75;1;0;;call drawe1
 6;75;1;0;;call drawe2
@@ -97,7 +107,7 @@ if kdir != -1 call userdir else { if @2 = 1 goto southeast else goto northeast }
 11;75;1;1;;call drawse2,call progress
 12;75;1;0;;call drawse2,if @4 = 1 stat fun -= 1
 13;75;1;1;;call drawse2
-14;75;1;0;;call drawse1,if @3 = 1 { draw #c3795d line 14 10 16 10,draw #c3795d line 19 10 21 10 }
+14;75;1;0;;if @3 = 1 call drawse1b else call drawse1
 15;75;1;1;;call drawse1
 16;75;1;0;;call drawse2
 17;75;1;1;;call drawse2
@@ -112,7 +122,7 @@ if kdir != -1 call userdir else { if @2 = 1 goto south else goto east }
 21;75;0;1;;call draws2,call progress
 22;75;0;1;;call draws2,if @4 = 1 stat energy -= 1
 23;75;0;1;;call draws2
-24;75;0;0;;call draws1,if @3 = 1 { draw #c3795d line 11 9 13 9,draw #c3795d line 17 9 19 9 }
+24;75;0;0;;if @3 = 1 call draws1b else call draws1
 25;75;0;0;;call draws1
 26;75;0;1;;call draws2
 27;75;0;1;;call draws2
@@ -127,7 +137,7 @@ if kdir != -1 call userdir else { if @2 = 1 goto southeast else goto southwest }
 31;75;-1;1;;call drawsw2,call progress
 32;75;-1;0;;call drawsw2,if @4 = 1 stat fun -= 1
 33;75;-1;1;;call drawsw2
-34;75;-1;0;;call drawsw1,if @3 = 1 { draw #c3795d line 10 10 12 10,draw #c3795d line 15 10 17 10 }
+34;75;-1;0;;if @3 = 1 call drawsw1b else call drawsw1
 35;75;-1;1;;call drawsw1
 36;75;-1;0;;call drawsw2
 37;75;-1;1;;call drawsw2
@@ -143,7 +153,7 @@ if kdir != -1 call userdir else { if @2 = 1 goto west else goto south }
 42;75;-1;0;;call draww2,if @4 = 1 stat energy -= 1
 43;75;-1;0;;call draww2
 44;75;-1;0;;call draww1
-45;75;-1;0;;call draww1,if @3 = 1 { draw #c3795d line 9 10 10 10,draw #c3795d line 12 10 14 10 }
+45;75;-1;0;;if @3 = 1 call draww1b else call draww1
 46;75;-1;0;;call draww2
 47;75;-1;0;;call draww2
 48;75;-1;0;;call draww2

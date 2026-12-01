@@ -78,9 +78,12 @@ public:
   double mouseVVel = 0.0;
   double mouseHVel = 0.0;
 
-  // Secret / only in config.ini
+  QString skinColor = "#000000";
+  QString topColor = "#000000";
+  QString bottomColor = "#000000";
+  
+  // idkfa option that enables debugging and shows all items and behaviours
   bool idkfa = false;
-  bool lemmyMode = false;
 
   // Weather
   bool forceWeatherType = false;

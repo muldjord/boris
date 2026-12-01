@@ -18,6 +18,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "about.h"
 #include "boris.h"
+#include "imagetools.h"
 #include "item.h"
 #include "loader.h"
 #include "mainwindow.h"
@@ -175,6 +176,7 @@ void MainWindow::init()
     about.exec();
     resetView();
   }
+  setColors();
 
   addBoris((settings.clones == 0?QRandomGenerator::global()->bounded(99) + 1:settings.clones));
 
@@ -322,6 +324,21 @@ void MainWindow::loadFromConfig()
   settings.size = iniSettings->value("size").toInt();
   settings.sizeFactor = settings.size / 32.0;
 
+  if(!iniSettings->contains("skin_color")) {
+    iniSettings->setValue("skin_color", "");
+  }
+  settings.skinColor = iniSettings->value("skin_color").toString();
+
+  if(!iniSettings->contains("top_color")) {
+    iniSettings->setValue("top_color", "");
+  }
+  settings.topColor = iniSettings->value("top_color").toString();
+
+  if(!iniSettings->contains("bottom_color")) {
+    iniSettings->setValue("bottom_color", "");
+  }
+  settings.bottomColor = iniSettings->value("bottom_color").toString();
+
   if(!iniSettings->contains("independence")) {
     iniSettings->setValue("independence", 75);
   }
@@ -380,11 +397,6 @@ void MainWindow::loadFromConfig()
   }
   settings.volume = iniSettings->value("volume").toInt();
   soundMixer->setGlobalVolume(settings.volume);
-
-  if(!iniSettings->contains("lemmy_mode")) {
-    iniSettings->setValue("lemmy_mode", false);
-  }
-  settings.lemmyMode = iniSettings->value("lemmy_mode").toBool();
 
   if(!iniSettings->contains("rss_url")) {
     iniSettings->setValue("rss_url", "http://rss.slashdot.org/Slashdot/slashdotMain");
@@ -483,12 +495,7 @@ void MainWindow::createTrayIcon()
   trayIconMenu->addSeparator();
   trayIconMenu->addAction(QIcon(settings.getPixmap("quit.png")), "&Quit", this, &MainWindow::killAll);
 
-  coinIcon = new QIcon(settings.getPixmap("coin.png"));
-
-  QImage iconImage(":icon.png");
-  Loader::setClothesColor(settings, iconImage);
-  icon = new QIcon(QPixmap::fromImage(iconImage));
-  trayIcon->setIcon(*icon);
+  trayIcon->setIcon(icon);
   trayIcon->setToolTip("Boris");
   trayIcon->show();
   trayIcon->setContextMenu(trayIconMenu);
@@ -500,6 +507,7 @@ void MainWindow::aboutBox()
   about.exec();
   emit reconfBoris();
   resetView();
+  setColors();
 
   int newClones = settings.clones;
   if(newClones == 0) {
@@ -800,12 +808,31 @@ void MainWindow::deltaCoins(const int &coins)
   }
   settings.coins += coins;
   coinsAction->setText(QString::number(settings.coins) + " " + "coins" + " (" + QString::number(coins) + ")");
-  trayIcon->setIcon(*coinIcon);
-  QTimer::singleShot(10000, this, [this]() { coinsAction->setText(QString::number(settings.coins) + " coins"); trayIcon->setIcon(*icon); });
+  trayIcon->setIcon(coinIcon);
+  QTimer::singleShot(10000, this, [this]() { coinsAction->setText(QString::number(settings.coins) + " coins"); trayIcon->setIcon(icon); });
   iniSettings->setValue("coins", settings.coins);
 }
 
 int MainWindow::getKeyDirection()
 {
   return keyDirection;
+}
+
+void MainWindow::setColors()
+{
+  for(auto &behaviour: settings.behaviours) {
+    for(auto &frame: behaviour.frames) {
+      QImage newImage = frame.image;
+      ImageTools::setColors(settings, newImage);
+      frame.sprite = QPixmap::fromImage(newImage);
+    }
+  }
+
+  QMapIterator<QString, QList<QImage> > i(settings.sprites);
+  while(i.hasNext()) {
+    i.next();
+    for(auto &image: settings.sprites[i.key()]) {
+      ImageTools::setColors(settings, image);
+    }
+  }
 }

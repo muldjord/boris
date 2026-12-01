@@ -38,6 +38,8 @@ set(SOURCES
   src/boris.cpp
   src/bubble.cpp
   src/debugaction.cpp
+  src/colorpicker.cpp
+  src/imagetools.cpp
   src/item.cpp
   src/loader.cpp
   src/main.cpp

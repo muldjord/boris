@@ -79,11 +79,12 @@ private:
   void createActions();
   void addBoris(int clones);
   void removeBoris(int clones);
-
+  void setColors();
+  
   QSettings *iniSettings = nullptr;
   Settings settings;
-  QIcon *icon = nullptr;
-  QIcon *coinIcon = nullptr;
+  QIcon icon = QIcon(":icon.png");
+  QIcon coinIcon = QIcon(":coin.png");
 
   qint64 physicsTime = 0;
   qint64 physicsTimeMax = 30;

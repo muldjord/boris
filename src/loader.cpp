@@ -16,13 +16,12 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "imagetools.h"
 #include "loader.h"
-
 #include "settings.h"
 
 #include <QApplication>
 #include <QByteArray>
-#include <QDate>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
@@ -82,27 +81,38 @@ bool Loader::loadBehaviours(const Settings &settings,
     QFile brs(info.absoluteFilePath().left(info.absoluteFilePath().length() - 4) + ".brs");
     if(brs.open(QIODevice::ReadOnly)) {
       // Load all sprites from png
-      QList<QPixmap> sprites;
+      QList<QImage> sprites;
 
-      // Set seasonal color of Boris outfit
-      // Default outfit is christmas, so no change for month 12
-      QImage rawImage(info.absoluteFilePath());
-      setClothesColor(settings, rawImage);
-      QPixmap t = QPixmap::fromImage(rawImage);
-      if(t.width() % 32 != 0) {
+      QImage spriteSheet(info.absoluteFilePath());
+      /* This checks the lower half of the sprite sheet for certain color indexes relating to the skinColor to see if the colors have been used for
+	 something other than the skin (eg. the spoon in 'rice_pudding') which breaks the skin color change process.
+      const uchar *constBits = spriteSheet.constBits();
+      for(int xy = (spriteSheet.width() * spriteSheet.height()) / 2; xy < spriteSheet.width() * spriteSheet.height(); ++xy) {
+	if(constBits[xy] == 12 ||
+	   constBits[xy] == 13 ||
+	   constBits[xy] == 14 ||
+	   constBits[xy] == 15 ||
+	   constBits[xy] == 16 ||
+	   constBits[xy] == 17) {
+	  printf("HAS SKIN COLOR: '%s'\n", qPrintable(info.baseName()));
+	  break;
+	}
+      }
+      */
+      if(spriteSheet.width() % 32 != 0) {
         qWarning("  Sprite does not adhere to 32 pixel width per sprite, can't load...\n");
         return false;
       } else {
-        for (int i = 0; i < t.width() / 32; ++i) {
-          sprites.append(t.copy(32 * i, 0, 32, 32));
+        for (int i = 0; i < spriteSheet.width() / 32; ++i) {
+          sprites.append(spriteSheet.copy(32 * i, 0, 32, 32));
         }
       }
 
       // Create behaviour container
-      Behaviour b;
-      b.absoluteFilePath = info.absoluteFilePath();
-      b.file = info.completeBaseName();
-      b.title = info.completeBaseName();
+      Behaviour behaviour;
+      behaviour.absoluteFilePath = info.absoluteFilePath();
+      behaviour.file = info.completeBaseName();
+      behaviour.title = info.completeBaseName();
 
       while(!brs.atEnd()) {
         QByteArray line = brs.readLine().simplified();
@@ -118,41 +128,41 @@ bool Loader::loadBehaviours(const Settings &settings,
             script.append(QString(brs.readLine().simplified()));
           }
           script = script.simplified();
-          b.defines[script.split(":").first().split(" ").at(1)] = parseScript(script.split(":").at(1));
+          behaviour.defines[script.split(":").first().split(" ").at(1)] = parseScript(script.split(":").at(1));
           continue;
         }
         if(line == "oneShot") {
-          b.oneShot = true;
+          behaviour.oneShot = true;
           continue;
         }
         if(line == "doNotDisturb") {
-          b.doNotDisturb = true;
+          behaviour.doNotDisturb = true;
           continue;
         }
         if(line == "allowFlip") {
-          b.allowFlip = true;
+          behaviour.allowFlip = true;
           continue;
         }
         if(line == "pitchLock") {
-          b.pitchLock = true;
+          behaviour.pitchLock = true;
           continue;
         }
         if(line == "hidden") {
-          b.hidden = true;
+          behaviour.hidden = true;
           continue;
         }
         if(line == "noShadow") {
-          b.noShadow = true;
+          behaviour.noShadow = true;
           continue;
         }
         if(line.left(5) == "title") {
-          b.title = line.mid(6,line.length());
+          behaviour.title = line.mid(6,line.length());
           continue;
         }
         if(line.left(8) == "category") {
-          b.category = line.mid(9,line.length());
+          behaviour.category = line.mid(9,line.length());
 	  // Make sure "hunger" becomes "Hunger" and so on
-	  b.category = b.category.left(1).toUpper() + b.category.mid(1);
+	  behaviour.category = behaviour.category.left(1).toUpper() + behaviour.category.mid(1);
           continue;
         }
         if(line.left(8) == "reaction") {
@@ -161,80 +171,80 @@ bool Loader::loadBehaviours(const Settings &settings,
             QList<QByteArray> reactionSnippets = reactionString.split(',');
             if(reactionSnippets.count() == 1) {
               Reaction reaction(reactionSnippets.at(0));
-              b.reactions.append(reaction);
+              behaviour.reactions.append(reaction);
             } else if(reactionSnippets.count() == 2) {
               Reaction reaction(reactionSnippets.at(0),
                                 reactionSnippets.at(1));
-              b.reactions.append(reaction);
+              behaviour.reactions.append(reaction);
             } else if(reactionSnippets.count() == 4) {
               Reaction reaction(reactionSnippets.at(0),
                                 reactionSnippets.at(1),
 				true,
                                 reactionSnippets.at(2).toInt(),
                                 reactionSnippets.at(3).toInt());
-              b.reactions.append(reaction);
+              behaviour.reactions.append(reaction);
             }
           }
           continue;
         }
         if(line.left(5) == "coins") {
-          b.coins = line.mid(6,line.length()).toInt();
+          behaviour.coins = line.mid(6,line.length()).toInt();
           continue;
         }
         if(line.left(6) == "weight") {
-          b.weight = line.mid(7,line.length()).toInt();
-	  b.weight = std::clamp(b.weight, 0, 10);
+          behaviour.weight = line.mid(7,line.length()).toInt();
+	  behaviour.weight = std::clamp(behaviour.weight, 0, 10);
           continue;
         }
         if(line.left(5) == "range") {
-          b.range = line.mid(6,line.length()).toInt();
-	  b.range = std::clamp(b.range, 1, 512);
+          behaviour.range = line.mid(6,line.length()).toInt();
+	  behaviour.range = std::clamp(behaviour.range, 1, 512);
           continue;
         }
         if(line.left(3) == "ttl") {
-          b.ttl = line.mid(4,line.length()).toInt();
-	  b.ttl = std::clamp(b.ttl, 1, 3600);
+          behaviour.ttl = line.mid(4,line.length()).toInt();
+	  behaviour.ttl = std::clamp(behaviour.ttl, 1, 3600);
           continue;
         }
         if(line.left(6) == "bounce") {
-          b.bounce = line.mid(7,line.length()).toInt();
-	  b.bounce = std::clamp(b.bounce, 0, 10);
+          behaviour.bounce = line.mid(7,line.length()).toInt();
+	  behaviour.bounce = std::clamp(behaviour.bounce, 0, 10);
           continue;
         }
         if(line.left(5) == "hyper") {
-          b.hyper = line.mid(6,line.length()).toInt();
+          behaviour.hyper = line.mid(6,line.length()).toInt();
           continue;
         }
         if(line.left(6) == "health") {
-          b.health = line.mid(7,line.length()).toInt();
+          behaviour.health = line.mid(7,line.length()).toInt();
           continue;
         }
         if(line.left(6) == "energy") {
-          b.energy = line.mid(7,line.length()).toInt();
+          behaviour.energy = line.mid(7,line.length()).toInt();
           continue;
         }
         if(line.left(6) == "hunger") {
-          b.hunger = line.mid(7,line.length()).toInt();
+          behaviour.hunger = line.mid(7,line.length()).toInt();
           continue;
         }
         if(line.left(6) == "toilet") {
-          b.toilet = line.mid(7,line.length()).toInt();
+          behaviour.toilet = line.mid(7,line.length()).toInt();
           continue;
         }
         if(line.left(6) == "social") {
-          b.social = line.mid(7,line.length()).toInt();
+          behaviour.social = line.mid(7,line.length()).toInt();
           continue;
         }
         if(line.left(3) == "fun") {
-          b.fun = line.mid(4,line.length()).toInt();
+          behaviour.fun = line.mid(4,line.length()).toInt();
           continue;
         }
         if(line.left(7) == "hygiene") {
-          b.hygiene = line.mid(8,line.length()).toInt();
+          behaviour.hygiene = line.mid(8,line.length()).toInt();
           continue;
         }
         if(line.left(7) == "anxiety") {
-          b.anxiety = line.mid(8,line.length()).toInt();
+          behaviour.anxiety = line.mid(8,line.length()).toInt();
           continue;
         }
       }
@@ -244,25 +254,27 @@ bool Loader::loadBehaviours(const Settings &settings,
         if(line.isEmpty() || line.left(1) == "#") {
           continue;
         }
-        Frame f;
+        Frame frame;
 
         QList<QString> snippets = line.split(";", Qt::KeepEmptyParts);
 
-        f.sprite = sprites.at(snippets.at(0).toInt());
-        f.time = snippets.at(1).toInt();
+        frame.image = sprites.at(snippets.at(0).toInt()); // Used to change colors later on which are then converted to frame.sprite again
+        frame.sprite = QPixmap::fromImage(frame.image);
+
+        frame.time = snippets.at(1).toInt();
         if(snippets.at(2) == "rand") {
-          f.dx = 666; // This is an ugly way of setting it to random since it's an int
+          frame.dx = 666; // This is an ugly way of setting it to random since it's an int
         } else {
-          f.dx = snippets.at(2).toInt();
+          frame.dx = snippets.at(2).toInt();
         }
         if(snippets.at(3) == "rand") {
-          f.dy = 666; // This is an ugly way of setting it to random since it's an int
+          frame.dy = 666; // This is an ugly way of setting it to random since it's an int
         } else {
-          f.dy = snippets.at(3).toInt();
+          frame.dy = snippets.at(3).toInt();
         }
         if(!snippets.at(4).isEmpty()) {
           if(soundFxs.find(snippets.at(4).toStdString()) != soundFxs.end()) {
-            f.soundBuffer = &soundFxs[snippets.at(4).toStdString()];
+            frame.soundBuffer = &soundFxs[snippets.at(4).toStdString()];
           }
         }
         if(!snippets.at(5).isEmpty()) {
@@ -271,24 +283,24 @@ bool Loader::loadBehaviours(const Settings &settings,
             script.append(QString(brs.readLine().simplified()));
           }
           script = script.simplified();
-          f.script = parseScript(script);
+          frame.script = parseScript(script);
           const QList<QString> instructions = script.split(",");
           for(const auto &instruction: instructions) {
             if(instruction.split(" ").count() == 2 &&
                instruction.split(" ").first() == "label") {
               // Point this label to current frame
-              b.labels[instruction.split(" ").at(1)] = frames;
+              behaviour.labels[instruction.split(" ").at(1)] = frames;
             }
           }
         }
-        b.frames.append(f);
+        behaviour.frames.append(frame);
         frames++;
       }
       brs.close();
-      qInfo("  Added behaviour: %s\n", qPrintable(b.title));
-      splash.showMessage("Loaded behaviour: " + b.title, Qt::AlignBottom, QColor(78, 92, 106));
+      qInfo("  Added behaviour: %s\n", qPrintable(behaviour.title));
+      splash.showMessage("Loaded behaviour: " + behaviour.title, Qt::AlignBottom, QColor(78, 92, 106));
       qApp->processEvents();
-      behaviours.append(b);
+      behaviours.append(behaviour);
     } else {
       qWarning("  Error in behaviour: %s\n", qPrintable(info.fileName()));
       return false;
@@ -413,9 +425,6 @@ bool Loader::loadSprites(Settings &settings)
         }
         if(x2 > x1) {
 	  QImage sprite = spriteSheet.copy(x1, 0, x2 - x1, spriteSheet.height());
-	  if(sprite.format() == QImage::Format_Indexed8) {
-	    setClothesColor(settings, sprite);
-	  }
           sprites.append(sprite);
         }
         inSprite = false;
@@ -453,32 +462,4 @@ bool Loader::loadImages(const QString &path, QMap<QString, QPixmap> &images)
     qInfo("  Added image: %s\n", qPrintable(info.fileName()));
   }
   return allGood;
-}
-
-void Loader::setClothesColor(const Settings &settings, QImage &image)
-{
-  if(settings.lemmyMode) {
-    image.setColor(1, QColor(255, 0, 0).rgb());
-    image.setColor(8, QColor(0, 0, 0).rgb());
-    image.setColor(9, QColor(20, 20, 20).rgb());
-    image.setColor(10, QColor(40, 40, 40).rgb());
-  } else {
-    if(QDate::currentDate().month() == 1 || QDate::currentDate().month() == 2) { // Winter outfit
-      image.setColor(8, QColor(109, 123, 130).rgb());
-      image.setColor(9, QColor(133, 151, 161).rgb());
-      image.setColor(10, QColor(160, 179, 189).rgb());
-    } else if(QDate::currentDate().month() == 3 || QDate::currentDate().month() == 4 || QDate::currentDate().month() == 5) { // Spring outfit
-      image.setColor(8, QColor(13, 121, 0).rgb());
-      image.setColor(9, QColor(13, 166, 0).rgb());
-      image.setColor(10, QColor(13, 200, 0).rgb());
-    } else if(QDate::currentDate().month() == 6 || QDate::currentDate().month() == 7 || QDate::currentDate().month() == 8) { // Summer outfit
-      image.setColor(8, QColor(0, 90, 190).rgb());
-      image.setColor(9, QColor(0, 121, 221).rgb());
-      image.setColor(10, QColor(0, 155, 255).rgb());
-    } else if(QDate::currentDate().month() == 9 || QDate::currentDate().month() == 10 || QDate::currentDate().month() == 11) { // Autumn outfit
-      image.setColor(8, QColor(105, 47, 0).rgb());
-      image.setColor(9, QColor(148, 67, 0).rgb());
-      image.setColor(10, QColor(203, 91, 0).rgb());
-    }
-  }
 }

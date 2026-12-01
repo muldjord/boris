@@ -92,6 +92,7 @@ Script::Script()
 
 Frame::Frame(const Frame &frame)
 {
+  this->image = frame.image;
   this->sprite = frame.sprite;
   this->time = frame.time;
   this->dx = frame.dx;
@@ -102,6 +103,7 @@ Frame::Frame(const Frame &frame)
 
 void Frame::operator=(const Frame &frame)
 {
+  this->image = frame.image;
   this->sprite = frame.sprite;
   this->time = frame.time;
   this->dx = frame.dx;
